@@ -119,7 +119,7 @@ export async function render(el, id) {
     if (dead) return m.remove();
     map = m;
     L.tileLayer(tiles.range(t.id), { opacity: .4, errorTileUrl: BLANK }).addTo(map);
-    layer = L.tileLayer(tiles.sightings(t.id, month), { errorTileUrl: BLANK }).addTo(map);
+    layer = L.tileLayer(tiles.sightings(t.id, month), { opacity: .8, errorTileUrl: BLANK }).addTo(map);
     setTimeout(() => map?.invalidateSize(), 50);
   });
 

@@ -79,9 +79,8 @@ export const letter = (text, onClose) =>
 export async function baseMap(el, { lat = 39, lng = -98, zoom = 4, ...opts } = {}) {
   while (!window.L) await new Promise(r => setTimeout(r, 30));
   const map = L.map(el, { zoomControl: false, attributionControl: true, ...opts }).setView([lat, lng], zoom);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    className: 'paper-tiles', maxZoom: 18, subdomains: 'abcd',
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/">CARTO</a> · data <a href="https://www.inaturalist.org">iNaturalist</a>',
-  }).addTo(map);
+  const esri = layer => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_${layer}/MapServer/tile/{z}/{y}/{x}`;
+  L.tileLayer(esri('Base'), { className: 'paper-tiles', maxZoom: 16, attribution: 'Tiles © Esri · data <a href="https://www.inaturalist.org">iNaturalist</a>' }).addTo(map);
+  L.tileLayer(esri('Reference'), { className: 'paper-tiles', maxZoom: 16, pane: 'shadowPane' }).addTo(map);
   return map;
 }
