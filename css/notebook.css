@@ -1,0 +1,39 @@
+/* Our Notebook */
+.who { display: inline-block; padding: 1px 10px; font-size: .76rem; font-weight: 800; background: var(--tape); transform: rotate(-1.5deg);
+  clip-path: polygon(0 10%, 4% 0, 96% 6%, 100% 0, 100% 90%, 96% 100%, 4% 94%, 0 100%); }
+.nb-nudge { display: grid; gap: 8px; margin-bottom: 18px; font-weight: 700; }
+
+.nb-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.nb-stats .stat { padding: 12px 14px; }
+.nb-stats .stat b { display: block; font: 700 2.3rem/1 var(--hand); }
+.nb-stats .stat span { font-size: .8rem; color: var(--ink-2); }
+.nb-people { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.nb-people .sci { margin-right: 8px; }
+
+.nb-month { margin: 26px 0 4px; font-size: 1.75rem; }
+.nb-entry { display: grid; grid-template-columns: 88px 1fr; gap: 16px; align-items: start; padding: 16px 0; border-bottom: 1.5px dashed var(--line); }
+.nb-thumb.polaroid { display: block; padding: 5px 5px 16px; transform: rotate(var(--r)); }
+.nb-thumb img { aspect-ratio: 1; }
+.nb-thumb .tape { width: 44px; height: 14px; top: -7px; }
+.nb-entry h3 { font-size: 1.6rem; }
+.nb-entry .sci { margin: 2px 0 6px; }
+.nb-note { margin: 8px 0 0; font-family: var(--hand); font-size: 1.3rem; line-height: 1.15; }
+.nb-add { margin-top: 8px; display: block; font-size: .82rem; font-weight: 700; color: var(--ink-2); }
+.nb-entry textarea { margin-top: 8px; font: 1.3rem/1.15 var(--hand); resize: vertical; }
+
+.nb-stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 20px 12px; padding-top: 14px; }
+.nb-sticker { text-align: center; transform: rotate(var(--r)); transition: transform .25s var(--spring); }
+.nb-sticker:active { transform: scale(.92) rotate(var(--r)); }
+.nb-sticker span { display: block; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 5px solid #fff; background: var(--paper-2); box-shadow: 0 0 0 1.5px var(--line), var(--shadow); }
+.nb-sticker img { width: 100%; height: 100%; object-fit: cover; }
+.nb-sticker b { display: block; margin-top: 6px; font-size: .78rem; line-height: 1.2; }
+
+.nb-empty { text-align: center; padding-bottom: 22px; }
+.nb-settings { display: grid; gap: 12px; margin-top: 34px; }
+.nb-settings p { margin: 0; }
+.nb-settings label { display: grid; gap: 4px; }
+.nb-settings > .btn { justify-self: start; }
+.nb-code { font: 700 1.15rem var(--mono); letter-spacing: .04em; }
+.nb-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.nb-row .input { flex: 1; min-width: 0; }
+.nb-leave { justify-self: start; font-size: .8rem; color: var(--ink-2); text-decoration: underline; }

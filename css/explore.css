@@ -1,0 +1,45 @@
+/* Nearby list + Map explorer */
+.loc-btn { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--card); box-shadow: var(--shadow); transition: transform .2s var(--spring); }
+.loc-btn:active { transform: scale(.9); }
+.loc-btn.busy svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Nearby */
+.where { display: grid; justify-items: center; gap: 10px; margin-top: 40px; padding: 32px 20px; text-align: center; }
+.where .maplink { color: var(--ink-2); font-size: .9rem; text-decoration: underline dotted; }
+.tally { display: grid; gap: 10px; margin-bottom: 16px; }
+.tally h3 .muted { font-size: 1.2rem; }
+.searchbox { position: relative; display: block; margin-bottom: 12px; }
+.searchbox svg { position: absolute; left: 13px; top: 50%; translate: 0 -50%; color: var(--ink-2); pointer-events: none; }
+.searchbox .input { padding-left: 42px; -webkit-appearance: none; appearance: none; }
+.filters { margin-bottom: 18px; align-items: center; }
+.filters .sep { flex: none; width: 1.5px; height: 20px; background: var(--line); margin: 0 2px; }
+
+/* Map */
+.explore { position: relative; width: 100vw; margin: calc(-20px - env(safe-area-inset-top)) 0 -28px calc(50% - 50vw); height: calc(100dvh - var(--tabs-h) - env(safe-area-inset-bottom)); }
+.explore .map { position: absolute; inset: 0; }
+.map-hint { position: absolute; z-index: 2; top: calc(12px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 6px; padding: 9px 15px; border-radius: 999px;
+  background: rgba(255,253,247,.94); box-shadow: var(--shadow); font-weight: 800; font-size: .85rem; white-space: nowrap; pointer-events: none; transition: opacity .4s; }
+.map-hint svg { width: 18px; height: 18px; color: var(--rust); }
+.map-hint.gone { opacity: 0; }
+.map-locate { position: absolute; z-index: 2; top: calc(8px + env(safe-area-inset-top)); right: 12px; }
+.drop-pin svg { width: 36px; height: 36px; fill: var(--rust); stroke: #fff; stroke-width: 1.4; transform-origin: 50% 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); animation: drop .55s var(--spring) both; }
+.drop-pin circle { fill: #fff; }
+@keyframes drop { 0% { opacity: 0; transform: translateY(-40px) scale(.6); } 70% { opacity: 1; transform: translateY(0) scale(1.12, .88); } }
+.our-mark { display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--rust); border: 3px double var(--rust); box-shadow: var(--shadow); }
+.our-mark svg { width: 15px; height: 15px; stroke-width: 2.8; transform: rotate(-12deg); }
+.explore .leaflet-popup-content-wrapper { border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
+.explore .leaflet-popup-content { font: .9rem/1.4 var(--body); margin: 10px 14px; }
+
+/* Map sheet */
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.sheet .make-home { width: 100%; }
+.mini-list { display: grid; gap: 2px; margin-top: 12px; }
+.mini { display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 12px; transition: background .2s; }
+.mini:active { background: var(--paper-2); }
+.mini img, .mini .ph0 { flex: none; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--paper-2); }
+.mini > span:not(.tick) { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.mini b { font-weight: 800; font-size: .93rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini .sci { font-size: .7rem; }
+.mini .tick { color: var(--rust); }
+.mini em { flex: none; font: .72rem var(--mono); color: var(--ink-2); }
