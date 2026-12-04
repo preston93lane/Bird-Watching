@@ -7,7 +7,7 @@ export const enabled = flock => !!(SUPABASE_URL && SUPABASE_KEY && flock);
 function rest(flock, query, opts = {}) {
   const headers = { apikey: SUPABASE_KEY, 'x-flock': flock, 'Content-Type': 'application/json', ...opts.headers };
   if (SUPABASE_KEY.startsWith('eyJ')) headers.Authorization = `Bearer ${SUPABASE_KEY}`; // legacy anon JWT
-  return fetch(`${SUPABASE_URL}/rest/v1/entries${query}`, { ...opts, headers }).then(r => {
+  return fetch(`${SUPABASE_URL}/rest/v1/birdbook_entries${query}`, { ...opts, headers }).then(r => {
     if (!r.ok) throw new Error(`sync ${r.status}`);
     return r.status === 204 || opts.method ? null : r.json();
   });

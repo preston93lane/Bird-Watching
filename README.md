@@ -10,11 +10,11 @@ A little field-notebook app for finding birds together. It's a web app, so it in
 
 Bird data comes from [iNaturalist](https://www.inaturalist.org) (free, no key). Photos and recordings belong to their iNaturalist contributors, and each one shows its credit.
 
-## 1. Put it online (GitHub Pages)
+## 1. Open it
 
-1. In the repo, go to **Settings → Pages**.
-2. Under "Build and deployment", set **Source: Deploy from a branch**, **Branch: `main`**, folder **`/ (root)`**, then **Save**.
-3. After about a minute, the app is live at `https://<your-username>.github.io/bird-watching/`.
+It's live at **https://preston93lane.github.io/Bird-Watching/**
+
+GitHub Pages serves the `gh-pages` branch. The `Publish site` workflow copies `main` onto it on every push, so just commit to `main`, and changes go live about a minute later.
 
 ## 2. Install it on both phones
 
@@ -24,20 +24,16 @@ Open the link, then:
 
 Allow location access when it asks. That's how it finds the birds near you.
 
-## 3. Share one notebook (optional, ~5 min)
+## 3. Share one notebook
 
-Syncing uses a free [Supabase](https://supabase.com) database.
+Syncing is already connected to your Supabase project (table `birdbook_entries`, see [`supabase/schema.sql`](supabase/schema.sql)).
 
-1. Create a free Supabase project.
-2. Open **SQL Editor**, paste in [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
-3. Open **Project Settings → API keys** and copy the **Project URL** and the **publishable** (or legacy `anon`) key into [`config.js`](config.js):
-   ```js
-   export const SUPABASE_URL = 'https://xxxx.supabase.co';
-   export const SUPABASE_KEY = 'sb_publishable_…';
-   ```
-4. Commit the change. On your phone, go to **Notebook → Start a shared notebook → Send invite link** and text her the link. Opening it joins her to your notebook.
+1. On your phone, open **Notebook**, type your name, then tap **Start a shared notebook → Send invite link**.
+2. Text her the link. Opening it joins her phone to the same notebook.
 
-The notebook code works like a password: only phones that know it can read or write that notebook.
+The notebook code works like a password: only phones that know it can read or write that notebook. Each phone also keeps its own full copy.
+
+**Staying awake:** Supabase pauses free projects after about a week with no activity. The `Keep database awake` workflow reads the table once a day so that never happens. If it ever does pause, open the Supabase dashboard and click **Resume project**. Nothing is lost.
 
 ## Personalize
 

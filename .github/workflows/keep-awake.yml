@@ -1,0 +1,24 @@
+# Supabase pauses free projects after ~7 quiet days. A tiny daily read keeps the shared notebook awake.
+name: Keep database awake
+on:
+  schedule:
+    - cron: '23 15 * * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the notebook table
+        run: |
+          URL=$(sed -n "s/^export const SUPABASE_URL = '\(.*\)';/\1/p" config.js)
+          KEY=$(sed -n "s/^export const SUPABASE_KEY = '\(.*\)';/\1/p" config.js)
+          curl -fsS "$URL/rest/v1/birdbook_entries?select=id&limit=1" -H "apikey: $KEY" -H "x-flock: keep-awake"
+      - name: Reset GitHub's 60-day inactivity timer for this schedule
+        run: gh workflow enable keep-awake.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
