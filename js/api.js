@@ -92,8 +92,8 @@ export const related = t => cached(`rel:${t.id}`, 7 * DAY, async () => {
 });
 
 /** Search birds by name. */
-export const search = q => cached(`q:${q.toLowerCase()}`, DAY, async () =>
-  (await get('taxa/autocomplete', { q, taxon_id: 3, rank: 'species', per_page: 12 })).results.map(bird));
+export const search = q => cached(`q30:${q.toLowerCase()}`, DAY, async () =>
+  (await get('taxa/autocomplete', { q, taxon_id: 3, rank: 'species', per_page: 30 })).results.map(bird));
 
 /** Leaflet tile URL templates. month: 1-12 to show only sightings in that month. */
 export const tiles = {

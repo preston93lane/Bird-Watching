@@ -65,15 +65,15 @@ export async function render(el) {
     const box = $('.elsewhere', el), tq = q;
     try {
       const local = new Set(birds.map(b => b.id)), res = (await search(tq)).filter(b => !local.has(b.id));
-      if (tq === q && res.length) box.innerHTML = `<div class="section"><h3>Elsewhere</h3></div><div class="bird-grid">${res.map(b => birdCard(b, store.has(b.id))).join('')}</div>`;
+      if (tq === q && res.length) box.innerHTML = `<div class="section"><h3>Around the world</h3></div><div class="bird-grid">${res.map(b => birdCard(b, store.has(b.id))).join('')}</div>`;
     } catch {}
   }
 
   $('.searchbox input', el).addEventListener('input', e => {
     q = e.target.value.trim();
-    const shown = draw();
+    draw();
     clearTimeout(timer); $('.elsewhere', el).innerHTML = '';
-    if (q.length >= 3 && shown < 3) timer = setTimeout(elsewhere, 350);
+    if (q.length >= 3) timer = setTimeout(elsewhere, 350);
   });
 
   $('.filters', el).addEventListener('click', async e => {
