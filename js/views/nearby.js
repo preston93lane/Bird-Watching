@@ -30,6 +30,7 @@ export async function render(el) {
       <div><h1>Birds near <span class="hl place">${esc(spot.name || 'you')}</span></h1><div class="sub count"></div></div>
       <button class="loc-btn" aria-label="Use my location">${icon('locate')}</button>
     </header>
+    <a class="btn rust id-pick" href="#/identify">Identify a photo</a>
     <div class="card tally"><h3></h3><div class="progress"><i></i></div></div>
     <label class="searchbox">${icon('search')}<input class="input" type="search" placeholder="Search birds…" autocomplete="off"></label>
     <div class="chips filters">

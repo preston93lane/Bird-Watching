@@ -6,7 +6,7 @@ import { toast, sticker, letter } from './ui.js';
 import { GIFT_NOTE } from '../config.js';
 
 const routes = [
-  [/^#\/map$/, 'map'], [/^#\/quiz$/, 'quiz'], [/^#\/notebook$/, 'notebook'],
+  [/^#\/map$/, 'map'], [/^#\/quiz$/, 'quiz'], [/^#\/identify$/, 'identify'], [/^#\/notebook$/, 'notebook'],
   [/^#\/bird\/(\d+)$/, 'species'], [/^/, 'nearby'],
 ];
 const view = document.getElementById('view');
@@ -25,7 +25,7 @@ async function route() {
   scrolls.set(current, scrollY);
   current = hash;
   const [re, name] = routes.find(([re]) => re.test(hash));
-  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === name));
+  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === (name === 'identify' ? 'nearby' : name)));
   try { cleanup?.(); } catch {}
   cleanup = null;
   const el = document.createElement('div');  // fresh container so stale async renders land nowhere

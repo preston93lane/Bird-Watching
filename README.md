@@ -39,6 +39,10 @@ The notebook code works like a password: only phones that know it can read or wr
 
 The note that appears the first time she opens the app is `GIFT_NOTE` in [`config.js`](config.js). Edit it, or set it to `''` to turn it off.
 
+## Photo ID
+
+**Identify a photo** on the Nearby screen sends your picture to the Supabase function `supabase/functions/identify`, which asks Google Gemini. It needs the `GEMINI_API_KEY` secret in Supabase, and only notebooks listed in `birdbook_id_allowed` (see `supabase/schema.sql`) can use it. On Gemini's free tier, Google may use photos to improve its products.
+
 ## How it's built
 
 There's no build step: plain HTML, CSS and JavaScript modules, plus [Leaflet](https://leafletjs.com) for maps.
