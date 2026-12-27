@@ -1,11 +1,12 @@
 // Species page: hero + catalog stamp, photo sets, field notes, calls, range/migration map, seasonality, related birds.
-import { taxon, photos, sounds, months, related, tiles } from '../api.js';
+import { taxon, photos, sounds, months, related, tiles, findPlace } from '../api.js';
 import { store } from '../store.js';
 import { esc, $, $$, icon, loader, empty, birdCard, stamp, sticker, toast, baseMap } from '../ui.js';
 
 const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-const day = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const day = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: new Date(d).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+const isoDay = d => new Date(d).toLocaleDateString('en-CA');   // YYYY-MM-DD, local
 const plain = html => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.trim();
 const frame = p => `<figure class="sp-frame"><img loading="lazy" src="${esc(p.url)}" alt=""><figcaption class="credit">${esc(p.credit)}</figcaption></figure>`;
 const strip = (list, what) => list.length ? `<div class="sp-strip">${list.map(frame).join('')}</div>` : empty(`No ${what} photos on iNaturalist yet`);
@@ -54,12 +55,40 @@ export async function render(el, id) {
   const wrap = $('.sp-hero', el), q = s => $(s, el);
 
   // Catalog: button or permanent stamp + who/when/where.
+  let editing = false;   // the place/date form is open: don't redraw over it
   function catalog() {
+    if (editing) return;
     const e = store.entry(t.id), box = q('.sp-catalog');
-    if (!e) { $('.sp-stamp', wrap)?.remove(); box.innerHTML = `<button class="btn rust sp-spot">${icon('check')} Spotted it!</button>`; return; }
+    if (!e) { $('.sp-stamp', wrap)?.remove(); box.innerHTML = `<button class="btn rust sp-spot">${icon('check')} Spotted it!</button><button class="sp-link sp-edit">Add from a trip</button>`; return; }
     if (!$('.sp-stamp', wrap)) wrap.insertAdjacentHTML('beforeend', `<div class="stamp sp-stamp static" style="left:50%;top:50%;translate:-50% -50%;--rot:-12deg">Spotted · ${esc(day(e.at))}</div>`);
     box.innerHTML = `<p class="muted">Spotted by <b>${esc(e.who)}</b> · ${esc(day(e.at))}${e.place ? ` · ${esc(e.place)}` : ''}
-      <button class="sp-remove">remove</button></p>`;
+      <button class="sp-link sp-edit">edit</button><button class="sp-link sp-remove">remove</button></p>`;
+  }
+  function form() {
+    const e = store.entry(t.id);
+    editing = true;
+    q('.sp-catalog').innerHTML = `<form class="sp-form">
+      <input class="input" name="place" placeholder="Where? e.g. Kauai, Hawaii" aria-label="Where" value="${esc(e?.place || '')}">
+      <input class="input" name="day" type="date" aria-label="When" required max="${isoDay(Date.now())}" value="${isoDay(e?.at || Date.now())}">
+      <button class="btn rust">Save sighting</button><button type="button" class="sp-link sp-cancel">cancel</button></form>`;
+  }
+  async function saveForm(f) {
+    f.querySelector('.btn').disabled = true;
+    const e = store.entry(t.id), place = f.place.value.trim() || null, date = f.day.value, patch = {};
+    if (!e || date !== isoDay(e.at)) patch.at = new Date(`${date}T12:00`).toISOString();
+    if (!e || place !== e.place) {
+      const hit = place && await findPlace(place).catch(() => null);
+      Object.assign(patch, { place, lat: hit?.lat ?? null, lng: hit?.lng ?? null });   // only columns the shared table has
+    }
+    if (!f.isConnected) return;
+    editing = false;
+    if (e) store.update(e.id, patch);
+    else {
+      store.add({ id: t.id, common: t.common, sci: t.sci, photo: t.photo }, patch);
+      sticker({ img: hero.url || t.photo, title: t.common });
+    }
+    $('.sp-stamp', wrap)?.remove();
+    catalog();
   }
   catalog();
   const off = store.on('change', catalog);
@@ -148,12 +177,15 @@ export async function render(el, id) {
       store.add({ id: t.id, common: t.common, sci: t.sci, photo: t.photo }, spot ? { lat: spot.lat, lng: spot.lng, place: spot.name || null } : {});
       setTimeout(() => sticker({ img: hero.url || t.photo, title: t.common }), 600);
     }
+    else if (c('.sp-edit')) form();
+    else if (c('.sp-cancel')) { editing = false; catalog(); }
     else if (c('.sp-remove') && confirm(`Remove ${t.common} from your notebook?`)) store.remove(t.id);
     else if (c('.sp-kinds .chip')) showKind(c('.sp-kinds .chip').dataset.k);
     else if (c('.sp-play')) toggleCall(+c('.sp-call').dataset.i);
     else if (c('.sp-mplay')) playMonths();
     else if (c('.sp-col')) { stopMonths(); setMonth(+c('.sp-col').dataset.m === month ? 0 : +c('.sp-col').dataset.m); }
   });
+  el.addEventListener('submit', e => { e.preventDefault(); saveForm(e.target); });
   q('.sp-month input').addEventListener('input', e => { stopMonths(); setMonth(+e.target.value); });
 
   return () => {

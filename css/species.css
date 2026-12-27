@@ -8,7 +8,10 @@
 .stamp.static { animation: none; opacity: .9; transform: rotate(var(--rot)); }
 .sp-catalog { margin: 16px 0 4px; }
 .sp-catalog .btn { width: 100%; padding: 14px; font-size: 1.05rem; }
-.sp-remove { margin-left: 4px; font-size: .78rem; color: var(--ink-2); text-decoration: underline; }
+.sp-link { margin-left: 4px; font-size: .78rem; color: var(--ink-2); text-decoration: underline; }
+.sp-spot + .sp-link { display: block; margin: 10px auto 0; }
+.sp-form { display: grid; gap: 8px; }
+.sp-form .input { min-width: 0; -webkit-appearance: none; appearance: none; min-height: 45px; }
 .sp-kinds { margin-bottom: 4px; }
 
 /* Photo strips */
