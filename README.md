@@ -5,7 +5,7 @@ A little field-notebook app for finding birds together. It's a web app, so it in
 - **Nearby**: the birds seen around you, filtered to this month or all year, with a count of how many you've spotted
 - **Species pages**: photos, male vs. female, nests, eggs, field notes, recordings of calls, a range map, a month slider that shows migration, and closely related birds
 - **Map**: tap anywhere to see which birds have been seen there
-- **Quiz**: match bird calls to species and earn stickers
+- **Quiz**: call → bird, photo → name, or photo → call, with local or worldwide birds; earn stickers
 - **Notebook**: a shared checklist with stamps and stickers. When one of you spots a new bird, it shows up on the other's phone.
 
 Bird data comes from [iNaturalist](https://www.inaturalist.org) (free, no key). Photos and recordings belong to their iNaturalist contributors, and each one shows its credit.

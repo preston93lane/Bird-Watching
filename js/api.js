@@ -35,11 +35,15 @@ export const bird = t => ({
   photo: img(t.default_photo?.medium_url || t.default_photo?.square_url), credit: t.default_photo?.attribution,
 });
 
+const counts = async params => (await get('observations/species_counts', { iconic_taxa: 'Aves', quality_grade: 'research', ...params }))
+  .results.filter(r => r.taxon.rank === 'species').map(r => ({ ...bird(r.taxon), count: r.count }));
+
+/** The 300 most-observed bird species on Earth that have recordings. */
+export const worldwide = () => cached('world', 7 * DAY, () => counts({ sounds: true, per_page: 300 }));
+
 /** Bird species seen near a point. month (1-12) narrows to that time of year. → [{...bird, count}] most-seen first */
 export const nearby = ({ lat, lng, radius = 25, month }) =>
-  cached(`near:${(+lat).toFixed(2)},${(+lng).toFixed(2)},${radius},${month || ''}`, DAY, async () =>
-    (await get('observations/species_counts', { lat, lng, radius, month, iconic_taxa: 'Aves', quality_grade: 'research', per_page: 300 }))
-      .results.filter(r => r.taxon.rank === 'species').map(r => ({ ...bird(r.taxon), count: r.count })));
+  cached(`near:${(+lat).toFixed(2)},${(+lng).toFixed(2)},${radius},${month || ''}`, DAY, () => counts({ lat, lng, radius, month, per_page: 300 }));
 
 /** Full species record. */
 export const taxon = id => cached(`taxon:${id}`, 7 * DAY, async () => {

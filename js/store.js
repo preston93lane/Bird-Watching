@@ -10,7 +10,7 @@ const state = {
   entries: [],     // catalogued birds, newest first, one per species
   deleted: [],     // ids removed offline, to delete remotely
   mine: [],        // ids of entries made on this phone
-  quizBest: 0, opened: false, syncedAt: null, syncError: null,
+  quizBest: 0, photoBest: 0, songBest: 0, opened: false, syncedAt: null, syncError: null,
   ...JSON.parse(localStorage.getItem(KEY) || '{}'),
 };
 const subs = {};
