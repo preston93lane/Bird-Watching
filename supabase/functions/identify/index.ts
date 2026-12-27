@@ -1,6 +1,7 @@
 // Photo ID: keeps the Gemini key on the server. Only notebooks listed in
 // birdbook_id_allowed may use it (see supabase/schema.sql).
-const MODELS = [Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite', 'gemini-3.8-flash']; // second is the fallback
+// Tried in order until one answers; Google's free models are sometimes too busy.
+const MODELS = [Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, apikey, x-flock' };
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
 const S = { type: 'STRING' };
@@ -43,7 +44,7 @@ Deno.serve(async req => {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) return reply({ error: 'The server has no Gemini key yet.' }, 500);
 
-  const { image, month, place, nearby } = await req.json().catch(() => ({}));
+  const { image, month, place, nearby, model: first } = await req.json().catch(() => ({}));
   if (typeof image !== 'string' || !image || image.length > 6e6) return reply({ error: 'That photo is empty or too large.' }, 400);
 
   const prompt = `Identify the bird in this photo. Taken in month ${Number(month) || 'unknown'} near ${String(place || 'an unknown place').slice(0, 80)}.
@@ -55,11 +56,13 @@ Be honest: use "low" confidence when the photo is blurry, distant or could be se
   });
 
   let status = 0;
-  for (const model of MODELS) {
+  const order = MODELS.includes(first) ? [first, ...MODELS] : MODELS; // `model` is for testing
+  for (const [i, model] of order.entries()) {
+    if (i) await new Promise(r => setTimeout(r, 1000));
     const t = Date.now();
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(30000) });
+        { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(15000) });
       status = r.status;
       if (!r.ok) { console.error(model, r.status, (await r.text()).slice(0, 400)); if ([404, 429, 500, 503].includes(status)) continue; break; }
       const d = await r.json();

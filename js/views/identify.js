@@ -65,20 +65,23 @@ export async function render(el) {
   };
   if (last) draw();
 
+  async function run(url) {
+    out.innerHTML = photo(url) + loader('Flipping through the field guide…');
+    try {
+      last = { url, result: await ask(url) };
+      draw();
+    } catch (err) {
+      out.innerHTML = photo(url) + empty(err.message) + '<p style="text-align:center"><button class="btn" data-retry>Try again</button></p>';
+      $('[data-retry]', out).onclick = () => run(url);
+    }
+  }
+
   $('input', el).onchange = async ({ target }) => {
     const file = target.files[0];
     target.value = '';
     if (!file) return;
-    let url;
-    try {
-      url = await shrink(file);
-      out.innerHTML = photo(url) + loader('Flipping through the field guide…');
-      const result = await ask(url);
-      last = { url, result };
-      draw();
-    } catch (err) {
-      out.innerHTML = (url ? photo(url) : '') + empty(url ? err.message : 'Couldn’t open that photo');
-    }
+    try { await run(await shrink(file)); }
+    catch { out.innerHTML = empty('Couldn’t open that photo'); }
   };
 
   el.addEventListener('click', e => {
