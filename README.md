@@ -41,7 +41,7 @@ The note that appears the first time she opens the app is `GIFT_NOTE` in [`confi
 
 ## Photo ID
 
-**Identify a photo** on the Nearby screen sends your picture to the Supabase function `supabase/functions/identify`, which asks Google Gemini. It needs the `GEMINI_API_KEY` secret in Supabase, and only notebooks listed in `birdbook_id_allowed` (see `supabase/schema.sql`) can use it. On Gemini's free tier, Google may use photos to improve its products.
+**Identify a photo** on the Nearby screen sends your picture to the Supabase function `supabase/functions/identify`, which asks Google Gemini. It needs the `GEMINI_API_KEY` secret in Supabase. It reads the photo’s date and location when the phone includes them, and otherwise asks. Only notebooks listed in `birdbook_id_allowed` (see `supabase/schema.sql`) can use it. On Gemini's free tier, Google may use photos to improve its products.
 
 ## How it's built
 

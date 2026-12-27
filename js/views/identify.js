@@ -1,10 +1,24 @@
 // Identify a photo: send it to the `identify` function, show the top matches.
 import { SUPABASE_URL, SUPABASE_KEY } from '../../config.js';
-import { nearby, search, placeName } from '../api.js';
+import { nearby, search, placeName, findPlace } from '../api.js';
 import { store, here } from '../store.js';
-import { esc, $, loader, empty, icon, sticker } from '../ui.js';
+import { esc, $, loader, empty, icon, sticker, toast } from '../ui.js';
 
-let last; // { url, result } — kept so results survive a visit to a species page
+const EXIF = 'https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.esm.mjs';
+let last; // { url, result, seen } — kept so results survive a visit to a species page
+
+/** Where and when the photo says it was taken (either may be missing). */
+async function photoInfo(file) {
+  try {
+    const d = await (await import(EXIF)).default.parse(file);
+    return {
+      spot: Number.isFinite(d?.latitude) ? { lat: d.latitude, lng: d.longitude } : null,
+      date: d?.DateTimeOriginal instanceof Date && !isNaN(d.DateTimeOriginal) ? d.DateTimeOriginal : null,
+    };
+  } catch { return { spot: null, date: null }; }
+}
+const ymd = d => d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
+const monthName = d => (d || new Date()).toLocaleString('en', { month: 'long' });
 
 /** Shrink to 1600px JPEG. Redrawing also drops GPS and other metadata. */
 async function shrink(file) {
@@ -18,8 +32,9 @@ async function shrink(file) {
   return c.toDataURL('image/jpeg', .85);
 }
 
-async function ask(url) {
-  const spot = await here(), month = new Date().getMonth() + 1;
+/** seen = { spot, date }; anything missing falls back to the saved area and today. */
+async function ask(url, seen) {
+  const spot = seen.spot || await here(), month = (seen.date || new Date()).getMonth() + 1;
   let birds = [], place = spot?.name;
   if (spot) {
     birds = await nearby({ lat: spot.lat, lng: spot.lng, month }).catch(() => []);
@@ -37,7 +52,7 @@ async function ask(url) {
     const same = b => b.sci.toLowerCase() === m.sci.toLowerCase() || b.common.toLowerCase() === m.common.toLowerCase();
     return { ...m, bird: birds.find(same) || (await search(m.sci).catch(() => [])).find(same) };
   }));
-  return d;
+  return { ...d, checked: `Checked birds ${place ? `near ${place}` : 'without a location'} · ${monthName(seen.date)}`, place };
 }
 
 const SURE = { high: 'Pretty sure', medium: 'Maybe', low: 'A long shot' };
@@ -61,34 +76,63 @@ export async function render(el) {
   const out = $('.id-out', el);
   const photo = url => `<figure class="polaroid id-photo"><span class="tape blue"></span><img src="${url}" alt="Your photo"></figure>`;
   const draw = () => {
-    out.innerHTML = photo(last.url) + `<p>${esc(last.result.note)}</p>` + last.result.matches.map(card).join('');
+    out.innerHTML = photo(last.url) + `<p class="muted">${esc(last.result.checked)} · <button class="id-change" data-change>change</button></p>
+      <p>${esc(last.result.note)}</p>` + last.result.matches.map(card).join('');
   };
   if (last) draw();
 
-  async function run(url) {
+  async function run(url, seen) {
     out.innerHTML = photo(url) + loader('Flipping through the field guide…');
     try {
-      last = { url, result: await ask(url) };
+      last = { url, seen, result: await ask(url, seen) };
       draw();
     } catch (err) {
       out.innerHTML = photo(url) + empty(err.message) + '<p style="text-align:center"><button class="btn" data-retry>Try again</button></p>';
-      $('[data-retry]', out).onclick = () => run(url);
+      $('[data-retry]', out).onclick = () => run(url, seen);
     }
+  }
+
+  /** Ask where and when; both are optional. */
+  function question(url, seen) {
+    const saved = store.get().spot?.name || 'your saved area';
+    out.innerHTML = photo(url) + `<form class="card id-form">
+      <label>Where did you see it?<input class="input" name="where" value="${esc(seen.spot?.name || '')}"
+        placeholder="${esc(seen.spot ? 'Using the photo’s location' : `Town or park (blank = ${saved})`)}"></label>
+      <label>When?<input class="input" type="date" name="when" value="${ymd(seen.date)}" max="${ymd(new Date())}"></label>
+      <p class="muted">Leave the date blank to use today.</p>
+      <button class="btn rust">Identify</button></form>`;
+    $('form', out).onsubmit = async e => {
+      e.preventDefault();
+      const { where, when } = e.target.elements, q = where.value.trim();
+      let spot = seen.spot;
+      if (q && q !== seen.spot?.name) {
+        try { spot = await findPlace(q); } catch (err) { return toast(esc(err.message)); }
+        if (!spot) return toast('Couldn’t find that place. Try a nearby town.');
+      }
+      run(url, { spot, date: when.value ? new Date(`${when.value}T12:00`) : null });
+    };
   }
 
   $('input', el).onchange = async ({ target }) => {
     const file = target.files[0];
     target.value = '';
     if (!file) return;
-    try { await run(await shrink(file)); }
-    catch { out.innerHTML = empty('Couldn’t open that photo'); }
+    try {
+      const [url, seen] = await Promise.all([shrink(file), photoInfo(file)]);
+      seen.spot && seen.date ? run(url, seen) : question(url, seen);
+    } catch { out.innerHTML = empty('Couldn’t open that photo'); }
   };
 
   el.addEventListener('click', e => {
+    if (e.target.closest('[data-change]')) return question(last.url, last.seen);
     const t = e.target.closest('[data-add]');
     if (!t) return;
-    const b = last.result.matches[t.dataset.add].bird, spot = store.get().spot;
-    store.add(b, spot ? { lat: spot.lat, lng: spot.lng, place: spot.name || null } : {});
+    const b = last.result.matches[t.dataset.add].bird, { seen, result } = last;
+    const spot = seen.spot || store.get().spot;   // log it where and when it was seen
+    store.add(b, {
+      ...(spot && { lat: spot.lat, lng: spot.lng, place: result.place || null }),
+      ...(seen.date && { at: seen.date.toISOString() }),
+    });
     sticker({ img: b.photo, title: b.common });
     draw();
   });

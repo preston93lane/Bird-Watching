@@ -101,6 +101,14 @@ export const tiles = {
   sightings: (id, month) => `${API}/grid/{z}/{x}/{y}.png?taxon_id=${id}&quality_grade=research&color=%23c1653d${month ? `&month=${month}` : ''}`,
 };
 
+/** Typed place → { lat, lng, name }, or null if not found (OpenStreetMap). */
+export const findPlace = q => cached(`find:${q.toLowerCase()}`, 30 * DAY, async () => {
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+  if (!r.ok) throw new Error('Couldn’t look up that place. Try again.');
+  const [p] = await r.json();
+  return p ? { lat: +p.lat, lng: +p.lon, name: p.name || p.display_name.split(',')[0] } : null;
+});
+
 /** Human place name for coordinates (OpenStreetMap). */
 export const placeName = (lat, lng) => cached(`place:${(+lat).toFixed(2)},${(+lng).toFixed(2)}`, 30 * DAY, async () => {
   const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&lat=${lat}&lon=${lng}`).then(r => r.json());
