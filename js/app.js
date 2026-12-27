@@ -47,7 +47,7 @@ route();
 // Partner updates → sticker for the first new bird, toasts for the rest.
 store.on('partner', fresh => {
   const [e, ...more] = fresh;
-  sticker({ img: e.photo, kicker: `${e.who} spotted one!`, title: e.common, sub: e.place || '' });
+  sticker({ img: e.my_photo || e.photo, kicker: `${e.who} spotted one!`, title: e.common, sub: e.place || '' });
   more.forEach(m => toast(`♥ ${m.who} spotted a ${m.common}`));
 });
 const tick = () => document.visibilityState === 'visible' && store.sync();

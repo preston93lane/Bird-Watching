@@ -84,3 +84,15 @@ export async function baseMap(el, { lat = 39, lng = -98, zoom = 4, ...opts } = {
   L.tileLayer(esri('Reference'), { className: 'paper-tiles', maxZoom: 16, pane: 'shadowPane' }).addTo(map);
   return map;
 }
+
+/** Photo (File or data URL) → JPEG data URL no bigger than max px. Redrawing drops GPS and other metadata. */
+export async function shrink(src, max = 1600) {
+  const im = new Image(), url = typeof src === 'string' ? src : URL.createObjectURL(src);
+  im.src = url;
+  await im.decode();
+  const k = Math.min(1, max / Math.max(im.width, im.height));
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(im.width * k), height: Math.round(im.height * k) });
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  if (url !== src) URL.revokeObjectURL(url);
+  return c.toDataURL('image/jpeg', .8);
+}

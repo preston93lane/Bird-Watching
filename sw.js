@@ -1,5 +1,5 @@
 // Offline shell: serve cached app files instantly, refresh them in the background.
-const CACHE = 'birdbook-v1';
+const CACHE = 'birdbook-v2';
 const SHELL = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/;
 
 self.addEventListener('install', () => self.skipWaiting());

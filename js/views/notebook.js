@@ -1,7 +1,7 @@
 // Our Notebook — the shared checklist/journal of catalogued birds + sync settings.
 import { SUPABASE_URL, SUPABASE_KEY } from '../../config.js';
 import { store } from '../store.js';
-import { esc, $, icon, empty, toast } from '../ui.js';
+import { esc, $, icon, empty, toast, shrink } from '../ui.js';
 
 const TAPES = ['rgba(233,196,106,.65)', 'rgba(127,163,181,.55)', 'rgba(232,165,152,.65)', 'rgba(93,122,79,.32)'];
 const W1 = ['wren', 'robin', 'finch', 'heron', 'owl', 'swift', 'lark', 'jay', 'dove', 'kite', 'tern', 'crane'];
@@ -22,16 +22,17 @@ export async function render(el) {
   const who = name => `<span class="who" style="--tape:${TAPES[name === me() ? 0 : 1 + hash(name) % 3]}">${esc(name)}</span>`;
 
   const entry = e => `<article class="nb-entry">
-    <a class="polaroid nb-thumb" href="#/bird/${e.taxon_id}" style="--r:${rot(e.id)}deg"><span class="tape"></span>${e.photo ? `<img loading="lazy" src="${esc(e.photo)}" alt="">` : ''}</a>
+    <a class="polaroid nb-thumb" href="#/bird/${e.taxon_id}" style="--r:${rot(e.id)}deg"><span class="tape"></span>${e.my_photo || e.photo ? `<img loading="lazy" src="${esc(e.my_photo || e.photo)}" alt="">` : ''}</a>
     <div>
       <a href="#/bird/${e.taxon_id}"><h3>${esc(e.common)}</h3></a>
       <p class="sci">${DAY.format(new Date(e.at))}${e.place ? ` · ${esc(e.place)}` : ''}</p>
       ${who(e.who)}
       ${editing === e.id ? `<textarea class="input" data-note="${esc(e.id)}" rows="3" placeholder="What was it up to?">${esc(e.note || '')}</textarea>`
         : e.note ? `<p class="nb-note" data-edit="${esc(e.id)}">${esc(e.note)}</p>` : `<button class="nb-add" data-edit="${esc(e.id)}">+ add a note</button>`}
+      ${store.get().flock ? `<label class="nb-add">${e.my_photo ? 'change photo' : '+ add your photo'}<input type="file" accept="image/*" data-photo="${esc(e.id)}" hidden></label>` : ''}
     </div></article>`;
 
-  const tile = e => `<a class="nb-sticker" href="#/bird/${e.taxon_id}" style="--r:${rot(e.id) * 2}deg"><span>${e.photo ? `<img loading="lazy" src="${esc(e.photo)}" alt="">` : ''}</span><b>${esc(e.common)}</b></a>`;
+  const tile = e => `<a class="nb-sticker" href="#/bird/${e.taxon_id}" style="--r:${rot(e.id) * 2}deg"><span>${e.my_photo || e.photo ? `<img loading="lazy" src="${esc(e.my_photo || e.photo)}" alt="">` : ''}</span><b>${esc(e.common)}</b></a>`;
 
   const settings = st => {
     const sync = !(SUPABASE_URL && SUPABASE_KEY) ? `<p class="muted">Syncing isn't set up yet — see the README.</p>`
@@ -107,7 +108,13 @@ export async function render(el) {
     else if ('sync' in d) store.sync().then(() => toast(store.get().syncError ? "Couldn't sync just now" : 'All synced ♥'));
     else if ('leave' in d && confirm('Leave this shared notebook? Your birds stay on this phone.')) store.set({ flock: '', syncedAt: null, syncError: null });
   });
-  el.addEventListener('change', e => e.target.matches('[data-me]') && store.set({ me: e.target.value.trim() }));
+  el.addEventListener('change', async e => {
+    if (e.target.matches('[data-me]')) return store.set({ me: e.target.value.trim() });
+    const id = e.target.dataset.photo, file = e.target.files?.[0];
+    if (!id || !file) return;
+    try { store.update(id, { my_photo: await shrink(file, 1200) }); toast('Photo added ♥'); }
+    catch { toast('Couldn’t open that photo'); }
+  });
   el.addEventListener('focusout', e => {
     if (e.target.matches('[data-note]')) {
       const id = e.target.dataset.note, note = e.target.value.trim() || null;

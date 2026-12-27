@@ -13,7 +13,8 @@ create table if not exists public.birdbook_entries (
   lat       double precision,
   lng       double precision,
   place     text,
-  note      text
+  note      text,
+  my_photo  text
 );
 create index if not exists birdbook_entries_flock_idx on public.birdbook_entries (flock);
 
@@ -33,3 +34,15 @@ create table if not exists public.birdbook_id_allowed (flock_hash text primary k
 alter table public.birdbook_id_allowed enable row level security;
 revoke all on public.birdbook_id_allowed from anon, authenticated;
 grant select on public.birdbook_id_allowed to service_role;
+
+-- Our own photos of the birds. Public bucket (anyone with the exact link can view);
+-- only notebooks in birdbook_id_allowed can upload, into a folder named by their hash.
+alter table public.birdbook_entries add column if not exists my_photo text;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('birdbook-photos', 'birdbook-photos', true, 1048576, array['image/jpeg']) on conflict (id) do nothing;
+create or replace function public.birdbook_photo_ok(folder text) returns boolean
+  language sql stable security definer set search_path = ''
+  as $$ select exists (select 1 from public.birdbook_id_allowed where flock_hash = folder) $$;
+drop policy if exists "birdbook photo upload" on storage.objects;
+create policy "birdbook photo upload" on storage.objects for insert to anon
+  with check (bucket_id = 'birdbook-photos' and public.birdbook_photo_ok((storage.foldername(name))[1]));

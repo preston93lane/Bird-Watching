@@ -1,7 +1,7 @@
 // Species page: hero + catalog stamp, photo sets, field notes, calls, range/migration map, seasonality, related birds.
 import { taxon, photos, sounds, months, related, tiles, findPlace } from '../api.js';
 import { store } from '../store.js';
-import { esc, $, $$, icon, loader, empty, birdCard, stamp, sticker, toast, baseMap } from '../ui.js';
+import { esc, $, $$, icon, loader, empty, birdCard, stamp, sticker, toast, baseMap, shrink } from '../ui.js';
 
 const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
@@ -62,7 +62,9 @@ export async function render(el, id) {
     if (!e) { $('.sp-stamp', wrap)?.remove(); box.innerHTML = `<button class="btn rust sp-spot">${icon('check')} Spotted it!</button><button class="sp-link sp-edit">Add from a trip</button>`; return; }
     if (!$('.sp-stamp', wrap)) wrap.insertAdjacentHTML('beforeend', `<div class="stamp sp-stamp static" style="left:50%;top:50%;translate:-50% -50%;--rot:-12deg">Spotted · ${esc(day(e.at))}</div>`);
     box.innerHTML = `<p class="muted">Spotted by <b>${esc(e.who)}</b> · ${esc(day(e.at))}${e.place ? ` · ${esc(e.place)}` : ''}
-      <button class="sp-link sp-edit">edit</button><button class="sp-link sp-remove">remove</button></p>`;
+      <button class="sp-link sp-edit">edit</button><button class="sp-link sp-remove">remove</button></p>
+      ${e.my_photo ? `<figure class="sp-mine"><img src="${esc(e.my_photo)}" alt="Our photo"></figure>` : ''}
+      ${store.get().flock ? `<label class="sp-link">${e.my_photo ? 'change our photo' : '+ add our photo'}<input type="file" accept="image/*" class="sp-file" hidden></label>` : ''}`;
   }
   function form() {
     const e = store.entry(t.id);
@@ -184,6 +186,12 @@ export async function render(el, id) {
     else if (c('.sp-play')) toggleCall(+c('.sp-call').dataset.i);
     else if (c('.sp-mplay')) playMonths();
     else if (c('.sp-col')) { stopMonths(); setMonth(+c('.sp-col').dataset.m === month ? 0 : +c('.sp-col').dataset.m); }
+  });
+  el.addEventListener('change', async e => {
+    const file = e.target.matches('.sp-file') && e.target.files[0];
+    if (!file) return;
+    try { const my_photo = await shrink(file, 1200); store.update(store.entry(t.id).id, { my_photo }); toast('Photo added ♥'); }
+    catch { toast('Couldn’t open that photo'); }
   });
   el.addEventListener('submit', e => { e.preventDefault(); saveForm(e.target); });
   q('.sp-month input').addEventListener('input', e => { stopMonths(); setMonth(+e.target.value); });

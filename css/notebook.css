@@ -18,7 +18,7 @@
 .nb-entry h3 { font-size: 1.6rem; }
 .nb-entry .sci { margin: 2px 0 6px; }
 .nb-note { margin: 8px 0 0; font-family: var(--hand); font-size: 1.3rem; line-height: 1.15; }
-.nb-add { margin-top: 8px; display: block; font-size: .82rem; font-weight: 700; color: var(--ink-2); }
+.nb-add { margin-top: 8px; display: block; cursor: pointer; font-size: .82rem; font-weight: 700; color: var(--ink-2); }
 .nb-entry textarea { margin-top: 8px; font: 1.3rem/1.15 var(--hand); resize: vertical; }
 
 .nb-stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 20px 12px; padding-top: 14px; }

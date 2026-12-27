@@ -61,3 +61,6 @@
 .sp-col i { position: absolute; bottom: 0; left: 50%; width: 72%; max-width: 22px; translate: -50% 0; border-radius: 6px 6px 2px 2px; background: var(--sky); opacity: .55; transition: background .3s, opacity .3s; }
 .sp-col.on i { background: var(--rust); opacity: 1; }
 .sp-col > span:last-child { font: 700 .7rem var(--mono); color: var(--ink-2); }
+.sp-mine { margin: 0 0 8px; }
+.sp-mine img { width: 100%; max-height: 50dvh; object-fit: contain; border-radius: var(--r); }
+label.sp-link { cursor: pointer; }

@@ -15,7 +15,12 @@ const state = {
 };
 const subs = {};
 const emit = (evt, data) => (subs[evt] || []).forEach(f => f(data));
-const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); emit('change', state); };
+const save = () => {
+  const json = JSON.stringify(state);
+  try { localStorage.setItem(KEY, json); }
+  catch { Object.keys(localStorage).filter(k => k.startsWith('bb.c.')).forEach(k => localStorage.removeItem(k)); localStorage.setItem(KEY, json); }  // full: drop cached bird data
+  emit('change', state);
+};
 let syncing;
 
 export const store = {
@@ -58,11 +63,20 @@ export const store = {
       try {
         for (const id of [...state.deleted]) { await remote.remove(f, id); state.deleted = state.deleted.filter(x => x !== id); }
         const pending = state.entries.filter(e => e.pending);
-        if (pending.length) await remote.push(f, pending.map(({ pending, ...e }) => e));
+        const stuck = new Set();   // photo didn't upload: keep on this phone and retry later
+        for (const e of pending) if (e.my_photo?.startsWith('data:')) {
+          try { e.my_photo = await remote.upload(f, e.my_photo); } catch { stuck.add(e.id); }
+        }
+        const sent = new Map(pending.map(e => [e.id, JSON.stringify(e)]));
+        const ready = pending.filter(e => !stuck.has(e.id));
+        if (ready.length) await remote.push(f, ready.map(({ pending, ...e }) => e));
         const rows = await remote.pull(f);
         const ids = new Set(rows.map(r => r.id)), known = new Set(state.entries.map(e => e.id));
         const fresh = state.syncedAt ? rows.filter(e => !known.has(e.id) && e.who !== state.me) : [];
-        state.entries = [...state.entries.filter(e => e.pending && !ids.has(e.id)), ...rows.filter(r => !state.deleted.includes(r.id))];
+        // Keep local copies that are new, waiting on a photo, or edited while syncing.
+        const keep = state.entries.filter(e => e.pending && (!ids.has(e.id) || stuck.has(e.id) || sent.get(e.id) !== JSON.stringify(e)));
+        const kept = new Set(keep.map(e => e.id));
+        state.entries = [...keep, ...rows.filter(r => !kept.has(r.id) && !state.deleted.includes(r.id))];
         Object.assign(state, { syncedAt: new Date().toISOString(), syncError: null });
         save();
         if (fresh.length) emit('partner', fresh);

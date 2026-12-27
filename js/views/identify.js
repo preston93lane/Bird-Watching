@@ -2,7 +2,7 @@
 import { SUPABASE_URL, SUPABASE_KEY } from '../../config.js';
 import { nearby, search, placeName, findPlace } from '../api.js';
 import { store, here } from '../store.js';
-import { esc, $, loader, empty, icon, sticker, toast } from '../ui.js';
+import { esc, $, loader, empty, icon, sticker, toast, shrink } from '../ui.js';
 
 const EXIF = 'https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.esm.mjs';
 let last; // { url, result, seen } — kept so results survive a visit to a species page
@@ -19,18 +19,6 @@ async function photoInfo(file) {
 }
 const ymd = d => d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
 const monthName = d => (d || new Date()).toLocaleString('en', { month: 'long' });
-
-/** Shrink to 1600px JPEG. Redrawing also drops GPS and other metadata. */
-async function shrink(file) {
-  const im = new Image();
-  im.src = URL.createObjectURL(file);
-  await im.decode();
-  const k = Math.min(1, 1600 / Math.max(im.width, im.height));
-  const c = Object.assign(document.createElement('canvas'), { width: Math.round(im.width * k), height: Math.round(im.height * k) });
-  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-  URL.revokeObjectURL(im.src);
-  return c.toDataURL('image/jpeg', .85);
-}
 
 /** seen = { spot, date }; anything missing falls back to the saved area and today. */
 async function ask(url, seen) {
@@ -62,7 +50,7 @@ const card = (m, i) => `<article class="card id-match">
   <ul>${m.look_for.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
   <p class="muted">${esc(m.tell_apart)}</p>
   ${m.bird ? `<div class="id-actions"><a class="btn ghost" href="#/bird/${m.bird.id}">Compare</a>
-    ${store.has(m.bird.id) ? `<span class="muted">${icon('check')} In your notebook</span>` : `<button class="btn rust" data-add="${i}">That’s it!</button>`}</div>` : ''}</article>`;
+    ${store.has(m.bird.id) ? (store.entry(m.bird.id).my_photo || !store.get().flock ? `<span class="muted">${icon('check')} In your notebook</span>` : `<button class="btn ghost" data-attach="${i}">Add this photo to notebook</button>`) : `<button class="btn rust" data-add="${i}">That’s it!</button>`}</div>` : ''}</article>`;
 
 export async function render(el) {
   if (!store.get().flock) {
@@ -123,17 +111,26 @@ export async function render(el) {
     } catch { out.innerHTML = empty('Couldn’t open that photo'); }
   };
 
-  el.addEventListener('click', e => {
+  el.addEventListener('click', async e => {
+    const at = e.target.closest('[data-attach]');
+    if (at) {
+      const id = store.entry(last.result.matches[at.dataset.attach].bird.id).id;
+      store.update(id, { my_photo: await shrink(last.url, 1200) });
+      toast('Photo added ♥');
+      return draw();
+    }
     if (e.target.closest('[data-change]')) return question(last.url, last.seen);
     const t = e.target.closest('[data-add]');
     if (!t) return;
     const b = last.result.matches[t.dataset.add].bird, { seen, result } = last;
     const spot = seen.spot || store.get().spot;   // log it where and when it was seen
+    const my_photo = await shrink(last.url, 1200);
     store.add(b, {
+      my_photo,
       ...(spot && { lat: spot.lat, lng: spot.lng, place: result.place || null }),
       ...(seen.date && { at: seen.date.toISOString() }),
     });
-    sticker({ img: b.photo, title: b.common });
+    sticker({ img: my_photo, title: b.common });
     draw();
   });
 }
